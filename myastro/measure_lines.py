@@ -539,4 +539,4 @@ def cube_line_map(ax, s3d, line_wav):
     WATCH out for unit! Should be per_lambda"""
     result = line_continuum_and_flux(s3d, line_wav)
     v = result["line_flux"].value
-    ax.imshow(v, vmin=0, vmax=np.percentile(v, 99.5))
+    return v
