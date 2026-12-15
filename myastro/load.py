@@ -11,6 +11,15 @@ from astropy import units as u
 from astropy.nddata import StdDevUncertainty
 from astropy.table import Table
 
+def custom_cube_spectrum(fn, spectral_axis_last=True):
+    with fits.open(fn) as hdul:
+        unit = u.Unit(hdul["SCI"].header["BUNIT"])
+        flux = hdul['SCI'].data * unit
+        uncertainty = StdDevUncertainty(hdul["ERR"].data * unit)
+        wcs = WCS(header=hdul["SCI"].header, fobj=hdul)
+        return Spectrum(flux=flux, wcs=wcs, uncertainty=uncertainty,
+                        move_spectral_axis='last' if spectral_axis_last else None)
+
 
 def get_cubes(d, suffix="s3d.fits"):
     """Get all cubes in a directory, sorted by wavelength

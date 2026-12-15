@@ -6,6 +6,55 @@ from astropy import units as u
 from astropy.table import Table
 from astropy.nddata import StdDevUncertainty
 
+U_FLAMBDA = u.W / u.sr / u.m**2 / u.um
+
+
+def spectrum_from_array(flux, spectral_axis, unc, spectral_axis_last=False):
+    return Spectrum(
+        flux=flux,
+        spectral_axis=spectral_axis,
+        uncertainty=StdDevUncertainty(unc),
+        move_spectral_axis="last" if spectral_axis_last else None,
+    )
+
+
+def ensure_flambda(spec: Spectrum):
+    """Convert spectrum to flambda compatible units
+
+    If conversion happens, new units will be W sr-1 m-2 um-1
+    """
+    if spec.flux.unit.is_equivalent(U_FLAMBDA):
+        return spec
+
+    if spec.flux.ndim == 1:
+        return spec.with_flux_unit(
+            U_FLAMBDA, equivalencies=u.spectral_density(spec.spectral_axis)
+        )
+
+    # stupid hack because the broadcasting of new_flux_unit doesn't work
+    # properly. I remember that the above didn't work because of a
+    # broadcasting problem (even though the shapes are fine, it has to
+    # do with the axis order). Do it like this instead for now.
+    assert spec.flux.ndim == 3
+
+    if spec.spectral_axis_index != spec.flux.ndim - 1:
+        flambda = (
+            spec.flux.swapaxes(spec.spectral_axis_index, 2)
+            .to(
+                U_FLAMBDA,
+                equivalencies=u.spectral_density(spec.spectral_axis),
+            )
+            .swapaxes(0, spec.spectral_axis_index)
+        )
+    else:
+        flambda = spec.flux.to(
+            U_FLAMBDA, equivalencies=u.spectral_density(spec.spectral_axis)
+        )
+
+    return Spectrum(
+        flux=flambda, spectral_axis=spec.spectral_axis, wcs=spec.wcs, meta=spec.meta
+    )
+
 
 def raise_error_1d_only(s):
     if s.flux.ndim > 1:
