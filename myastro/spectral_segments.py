@@ -109,7 +109,7 @@ def overlap_shifts(ss, percentile=50, full_output=False):
     percentile : float 0 to 100
         Which percentile to use to calculate the shift
     """
-    spindex = ss.spectral_axis_index
+    spindex = ss[0].spectral_axis_index
     shifts = []
     median_left = []
     median_right = []
@@ -138,7 +138,7 @@ def overlap_shifts(ss, percentile=50, full_output=False):
             np.array(noise),
         )
     else:
-        return np.array(shifts)
+        return np.array([q.value for q in shifts])
 
 
 def shifts_to_offsets(shifts, reference_segment_index):

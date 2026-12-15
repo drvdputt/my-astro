@@ -114,7 +114,7 @@ def main():
 
 # define this local utility function
 def extract_and_merge(
-    cubes, celestial_wcss, aperture, apply_offsets, offset_reference=0
+    cubes, celestial_wcss, aperture, apply_offsets, offset_reference=None
 ):
     """Steps that need to happen for every aperture.
 
@@ -122,6 +122,8 @@ def extract_and_merge(
     2. apply stitching corrections
     3. return a single merged spectrum + individual extracted parts (before offsets were applied)
     """
+    if offset_reference is None:
+        offset_reference = 0
     specs = [
         cube_sky_aperture_extraction_v3(s, aperture, wcs_2d=cwcs)
         for s, cwcs in zip(cubes, celestial_wcss)
