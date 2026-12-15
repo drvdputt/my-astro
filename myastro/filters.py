@@ -27,7 +27,7 @@ class FilterCurve:
 
     def apply(self, wavs, flux):
         transmission = self.evaluate(wavs)
-        integral = np.trapz(flux * transmission, wavs)
+        integral = np.trapezoid(flux * transmission, wavs)
         return integral / self.weight
 
 
@@ -35,8 +35,8 @@ class DataFilterCurve(FilterCurve):
     def __init__(self, wav, throughput):
         self.lo = np.amin(wav)
         self.hi = np.amax(wav)
-        self.integral = np.trapz(throughput, wav)
-        central = np.trapz(throughput * wav, wav) / self.integral
+        self.integral = np.trapezoid(throughput, wav)
+        central = np.trapezoid(throughput * wav, wav) / self.integral
         self.function = interp1d(wav, throughput, bounds_error=False, fill_value=0)
         super().__init__(central)
 

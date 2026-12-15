@@ -38,11 +38,11 @@ def integrate_spectrum(s, wmin=None, wmax=None):
     else:
         imax = np.searchsorted(wavs, wmax.to(wunit).value)
 
-    wslice = slice(imin, imax)
-    integral = np.trapz(
-        s.flux.value.take(wslice, axis=s.spectral_axis_index),
-        wavs[wslice],
-        axis=-1,
+    wcut = np.arange(imin, imax)
+    integral = np.trapezoid(
+        s.flux.value.take(wcut, axis=s.spectral_axis_index),
+        wavs[wcut],
+        axis=s.spectral_axis_index,
     )
     return integral * s.flux.unit * wunit
 
@@ -188,7 +188,7 @@ def line_neighbourhood_unc(
         core_interval = (w > wcore_min_shift) & (w < wcore_max_shift)
         wsample = w[core_interval]
         fsample_cont_sub = f[..., core_interval] - cont_linear(w[core_interval])
-        integral_sample = np.trapz(fsample_cont_sub, wsample)
+        integral_sample = np.trapezoid(fsample_cont_sub, wsample)
         integral_samples.append(integral_sample)
         csamples.append(cont_linear(wsample))
         wsamples.append(wsample)
@@ -243,17 +243,23 @@ def left_right_median_interp(x, y, left_min, left_max, right_min, right_max):
     x_right = np.average(x[right_interval])
     y_right = np.nanmedian(y[..., right_interval], axis=-1)
 
-    # simple linear interpolation continuum
+    # Expand so y_left/y_right broadcast against w:
+    # y_left shape (...) → (..., 1), w shape (M,) → result shape (..., M)
+    # If w is a scalar, the extra dim collapses naturally.
+    y_left_b = np.asarray(y_left)[..., np.newaxis]
+    y_right_b = np.asarray(y_right)[..., np.newaxis]
+
     def _cont_linear(w):
-        return (y_left * (x_right - w) + y_right * (w - x_left)) / (x_right - x_left)
+        w = np.asarray(w)
+        return (y_left_b * (x_right - w) + y_right_b * (w - x_left)) / (
+            x_right - x_left
+        )
 
     return _cont_linear
 
 
 def line_continuum_and_flux(s1d_per_lambda, center, fwhm_micron=None, s1d_for_unc=None):
     """Naive (but likely sufficient) continuum + line flux estimate
-
-    s1d_per_lambda
 
     Uncertainty estimate works by taking standard deviation of window
     with same size as the measurement window.
@@ -262,7 +268,9 @@ def line_continuum_and_flux(s1d_per_lambda, center, fwhm_micron=None, s1d_for_un
     ----------
 
     s1d_per_lamba: Spectrum
-        needs to be in per micron units for everything to make sense!
+        Needs to be in per micron units for everything to make sense!
+        Also, for now, spectral axis must be last, following the old
+        convention.
 
     center: float
         central wavelength of the line in micron
@@ -273,7 +281,8 @@ def line_continuum_and_flux(s1d_per_lambda, center, fwhm_micron=None, s1d_for_un
 
     s1d_for_unc: Spectrum
         use a different spectrum (e.g. one with lines removed) to
-        estimate the uncertainty in windows near the line. By default, uses a copy of s1d_per_lambda
+        estimate the uncertainty in windows near the line. By default,
+        uses a copy of s1d_per_lambda
 
     Returns
     -------
@@ -532,7 +541,7 @@ def measure_complex(
     }
 
 
-def cube_line_map(ax, s3d, line_wav):
+def cube_line_map(s3d, line_wav):
     """Apply line measurement algorithm to every point in cube, and plot
     it
 

@@ -83,7 +83,7 @@ class SEDMockFitter:
         for i, f in enumerate(self.filters):
             transmission = f.f(spectrum.w)
             # Jy * micron
-            flux = np.trapz(spectrum.f * transmission, spectrum.w)
+            flux = np.trapezoid(spectrum.f * transmission, spectrum.w)
             # Jy
             avg_flux_dens = flux / f.weight
             # print(avg_flux_dens)
