@@ -84,14 +84,14 @@ def extract_overlapping_data(ss):
     for i, (v1, v2) in enumerate(find_overlap_ranges(ss)):
         s_left = ss[i]
         s_right = ss[i + 1]
-        flux_left = np.take(
-            s_left.flux,
+        flux_left = np.compress(
             (s_left.spectral_axis >= v1) & (s_left.spectral_axis <= v2),
+            s_left.flux,
             axis=s_left.spectral_axis_index,
         )
-        flux_right = np.take(
-            s_right.flux,
+        flux_right = np.compress(
             (s_right.spectral_axis >= v1) & (s_right.spectral_axis <= v2),
+            s_right.flux,
             axis=s_right.spectral_axis_index,
         )
         pairs.append((flux_left, flux_right))

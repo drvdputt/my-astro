@@ -4,6 +4,8 @@ cubes.
 """
 
 import argparse
+from warnings import warn
+
 from astropy.table import Table
 from astropy import units as u
 from astropy.wcs import WCS
@@ -12,9 +14,9 @@ from astropy.nddata import StdDevUncertainty
 from astropy.io import fits
 from regions import Regions, SkyRegion
 from specutils import Spectrum
-from myastro import spectral_segments
 import numpy as np
-from warnings import warn
+
+from myastro import spectral_segments
 
 
 def main():
@@ -132,8 +134,10 @@ def extract_and_merge(
 
     if apply_offsets:
         shifts = spectral_segments.overlap_shifts(specs)
+        print("shifts are", shifts)
         # choose a segment in the middle as the reference for the stitching
         offsets = spectral_segments.shifts_to_offsets(shifts, offset_reference)
+        print("offsets are", offsets)
         specs_to_merge = [s + o for s, o in zip(specs, offsets)]
     else:
         specs_to_merge = specs
