@@ -11,6 +11,33 @@ from astropy import units as u
 from astropy.nddata import StdDevUncertainty
 from astropy.table import Table
 
+
+def fits_image(fn, ext=None):
+    """Load an image extension from a fits file.
+
+    Parameters
+    ----------
+    fn: file name
+
+    ext: name or index of the extension. By default, use the first image
+        extension called 'SCI', or else the first one that contains data.
+
+    Returns
+    -------
+    data, header
+
+    """
+    with fits.open(fn) as hdul:
+        if ext is not None:
+            hdu = hdul[ext]
+        else:
+            images = [h for h in hdul if h.is_image and h.header["NAXIS"] > 0]
+            if len(images) == 0:
+                raise ValueError(f"No image extension found in {fn}")
+            hdu = next((h for h in images if h.name == "SCI"), images[0])
+        return hdu.data, hdu.header
+
+
 def custom_cube_spectrum(fn, spectral_axis_last=True):
     with fits.open(fn) as hdul:
         unit = u.Unit(hdul["SCI"].header["BUNIT"])
